@@ -33,7 +33,7 @@ Works with Blender **5.0 and newer** (developed and tested on 5.3.1).
 
 ### Blender 4.2+ / 5.x (extension package)
 
-1. Download `file_preview_pane-1.2.0.zip` (or build it, see below).
+1. Download `file_preview_pane-1.3.0.zip` (or build it, see below).
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Open the dropdown in the top right and choose **Install from Disk…**.
 4. Select the zip, then enable **File Preview Pane** in the Add-ons list.
@@ -49,6 +49,10 @@ directory and enable **File Preview Pane** in **Edit → Preferences → Add-ons
 2. **View → Preview Pane** (or right-click → **Preview Pane**).
 3. Click files in the list; the pane follows the selection.
 4. Click the same menu entry again to close the pane.
+
+The pane is a **read-only preview**: it draws the thumbnail, the file name and the
+file size itself, and shows no editor chrome — so there is nothing to scroll,
+zoom or paint on. Changing the selection is always reflected immediately.
 
 Inside `File → Open` / `File → Save` dialogs the same **View → Preview Pane**
 toggle is available in the dialog's sidebar (the *Preview* tab on the left), and

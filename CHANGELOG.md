@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-11
+
+### Changed
+
+- The pane no longer hosts an Image Editor with an assigned image. It is now a
+  plain area that the add-on draws itself (thumbnail, file name, file size), so
+  no editor toolbar, gizmos, zoom or paint tools appear, and editing an image can
+  no longer stop live updates.
+
+### Fixed
+
+- Switching files could stop updating the pane after a paint stroke was made on
+  the preview image.
+
 ## [1.2.0] - 2026-12-11
 
 ### Changed

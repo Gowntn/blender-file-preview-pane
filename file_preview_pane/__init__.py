@@ -30,6 +30,7 @@ TRANSLATIONS = {
         ("*", "Preview"): "预览",
         ("*", "Show Preview Pane"): "显示预览面板",
         ("*", "Hide Preview Pane"): "隐藏预览面板",
+        ("*", "No file selected"): "未选择文件",
         ("*", "No File Browser area found"): "找不到文件浏览器区域",
         ("*", "Could not split the area"): "无法切分区域",
         ("*", "Show or hide the file preview pane next to the File Browser"):
@@ -46,6 +47,7 @@ TRANSLATIONS = {
         ("*", "Preview"): "預覽",
         ("*", "Show Preview Pane"): "顯示預覽面板",
         ("*", "Hide Preview Pane"): "隱藏預覽面板",
+        ("*", "No file selected"): "未選擇檔案",
         ("*", "No File Browser area found"): "找不到檔案瀏覽器區域",
         ("*", "Could not split the area"): "無法切分區域",
         ("*", "Show or hide the file preview pane next to the File Browser"):
@@ -187,6 +189,12 @@ class _State:
     pending_before = None
     pending_snapshot = None
     pending_tries = 0
+    # What the pane draws (the pane itself never shows an Image datablock).
+    preview_image = None
+    preview_texture = None
+    preview_name = None
+    preview_size = None
+    draw_handle = None
 
 
 STATE = _State()
@@ -219,6 +227,10 @@ def _reset():
     STATE.source = 0
     STATE.pane = 0
     STATE.key = None
+    STATE.preview_image = None
+    STATE.preview_texture = None
+    STATE.preview_name = None
+    STATE.preview_size = None
     _drop_loaded_image()
     try:
         bpy.app.timers.unregister(_tick)
@@ -309,8 +321,112 @@ def _image_from_file(path):
     return img
 
 
+def _pane_texture():
+    """GPU texture for the current preview image (cached until it changes)."""
+    img = STATE.preview_image
+    if img is None:
+        return None
+    if STATE.preview_texture is not None:
+        return STATE.preview_texture
+    try:
+        import gpu
+        texture = gpu.texture.from_image(img)
+    except Exception as exc:
+        _log("texture failed", exc)
+        return None
+    STATE.preview_texture = texture
+    return texture
+
+
+def _fit_text(text, font_id, max_width):
+    try:
+        import blf
+        if blf.dimensions(font_id, text)[0] <= max_width:
+            return text
+        while len(text) > 4 and blf.dimensions(font_id, text + "…")[0] > max_width:
+            text = text[:-1]
+        return text + "…"
+    except Exception:
+        return text
+
+
+def _draw_pane():
+    """Draw the preview ourselves; the pane area never shows an Image datablock."""
+    area = getattr(bpy.context, "area", None)
+    if not STATE.enabled or area is None or area.as_pointer() != STATE.pane:
+        return
+    region = getattr(bpy.context, "region", None)
+    if region is None or getattr(region, "type", None) != "WINDOW":
+        return
+    try:
+        import blf
+        import gpu
+        from gpu_extras.batch import batch_for_shader
+        from gpu_extras.presets import draw_texture_2d
+    except Exception:
+        return
+    try:
+        width = float(region.width)
+        height = float(region.height)
+        ui = bpy.context.preferences.system.ui_scale
+        pad = 10.0 * ui
+        font_id = 0
+        text_size = max(9, int(12 * ui))
+        line_h = text_size + 6.0 * ui
+
+        shader = gpu.shader.from_builtin("UNIFORM_COLOR")
+        gpu.state.blend_set("ALPHA")
+
+        def fill(x, y, w, h, color):
+            batch = batch_for_shader(
+                shader, "TRI_FAN",
+                {"pos": [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]})
+            shader.bind()
+            shader.uniform_float("color", color)
+            batch.draw(shader)
+
+        fill(0.0, 0.0, width, height, (0.11, 0.11, 0.12, 1.0))
+
+        name = STATE.preview_name
+        size = STATE.preview_size
+        texture = _pane_texture()
+        bottom = pad + (line_h * 2.0 if name else line_h)
+
+        if texture is not None and STATE.preview_image is not None:
+            img_w, img_h = STATE.preview_image.size
+            avail_w = width - 2.0 * pad
+            avail_h = height - bottom - pad
+            if img_w > 0 and img_h > 0 and avail_w > 1.0 and avail_h > 1.0:
+                factor = min(avail_w / float(img_w), avail_h / float(img_h))
+                draw_w = img_w * factor
+                draw_h = img_h * factor
+                x = pad + (avail_w - draw_w) * 0.5
+                y = bottom + (avail_h - draw_h) * 0.5
+                draw_texture_2d(texture, (x, y), draw_w, draw_h)
+        elif name is None:
+            blf.size(font_id, text_size)
+            blf.color(font_id, 0.62, 0.62, 0.65, 1.0)
+            label = _t("No file selected")
+            text_w = blf.dimensions(font_id, label)[0]
+            blf.position(font_id, max(pad, (width - text_w) * 0.5), height * 0.5, 0)
+            blf.draw(font_id, label)
+
+        if name:
+            blf.size(font_id, text_size)
+            blf.color(font_id, 0.90, 0.90, 0.92, 1.0)
+            blf.position(font_id, pad, pad + line_h, 0)
+            blf.draw(font_id, _fit_text(name, font_id, width - 2.0 * pad))
+            if size is not None:
+                blf.color(font_id, 0.62, 0.62, 0.65, 1.0)
+                blf.position(font_id, pad, pad, 0)
+                blf.draw(font_id, "%.1f KB" % (size / 1024.0))
+
+        gpu.state.blend_set("NONE")
+    except Exception as exc:
+        _log("draw failed", exc)
+
+
 def _apply_preview(win, pane, path, ftype):
-    space = pane.spaces.active
     img = None
     if ftype == "IMAGE" and _direct_images():
         img = _image_from_file(path)
@@ -323,23 +439,23 @@ def _apply_preview(win, pane, path, ftype):
             return False
     if img is STATE.image:
         _drop_loaded_image()
-    if space.image is not img:
-        space.image = img
-        region = _window_region(pane)
-        try:
-            with bpy.context.temp_override(window=win, area=pane, region=region):
-                bpy.ops.image.view_all(fit_view=True)
-        except Exception:
-            pass
+    STATE.preview_image = img
+    STATE.preview_texture = None
+    STATE.preview_name = os.path.basename(path) if path else None
+    try:
+        STATE.preview_size = os.path.getsize(path)
+    except OSError:
+        STATE.preview_size = None
     pane.tag_redraw()
     return True
 
 
 def _clear_pane(win, pane):
-    space = pane.spaces.active
-    if space.image is STATE.loaded or space.image is STATE.image:
-        space.image = None
     _drop_loaded_image()
+    STATE.preview_image = None
+    STATE.preview_texture = None
+    STATE.preview_name = None
+    STATE.preview_size = None
     pane.tag_redraw()
 
 
@@ -379,8 +495,7 @@ def _tick():
             _clear_pane(win, pane)
     else:
         # Image datablocks are not stored in the screen, restore after reload.
-        pane_space = pane.spaces.active
-        if pane_space.image is None and path and ftype:
+        if STATE.preview_image is None and path and ftype:
             _apply_preview(win, pane, path, ftype)
     return TICK_SECONDS
 
@@ -439,9 +554,13 @@ def _conclude_split():
         return None
     _restore_snapshot(source.spaces.active, STATE.pending_snapshot)
     space = pane.spaces.active
+    # The pane is only a host area; everything inside is drawn by this add-on.
     for attr, value in (("show_region_header", False),
                         ("show_region_toolbar", False),
-                        ("show_region_ui", False)):
+                        ("show_region_ui", False),
+                        ("show_gizmo", False),
+                        ("show_gizmo_navigate", False),
+                        ("image", None)):
         try:
             setattr(space, attr, value)
         except Exception:
@@ -637,11 +756,33 @@ def _menus_remove():
             pass
 
 
+def _add_draw_handler():
+    if STATE.draw_handle is not None:
+        return
+    try:
+        STATE.draw_handle = bpy.types.SpaceImageEditor.draw_handler_add(
+            _draw_pane, (), "WINDOW", "POST_PIXEL")
+    except Exception as exc:
+        _log("draw handler add failed", exc)
+
+
+def _remove_draw_handler():
+    handle = STATE.draw_handle
+    STATE.draw_handle = None
+    if handle is None:
+        return
+    try:
+        bpy.types.SpaceImageEditor.draw_handler_remove(handle, "WINDOW")
+    except Exception:
+        pass
+
+
 def register():
     try:
         bpy.app.translations.register(__name__, TRANSLATIONS)
     except Exception as exc:
         _log("translation register failed", exc)
+    _add_draw_handler()
     _menus_append()
     # Remove stale timers from a previous registration.
     for fn in (_tick, _conclude_split):
@@ -661,6 +802,7 @@ def unregister():
         bpy.app.translations.unregister(__name__)
     except Exception:
         pass
+    _remove_draw_handler()
     _menus_remove()
     for fn in (_tick, _conclude_split):
         try:
