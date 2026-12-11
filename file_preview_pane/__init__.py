@@ -37,6 +37,7 @@ MAX_CACHED_PREVIEWS = 64
 TRANSLATIONS = {
     "zh_HANS": {
         ("*", "Preview"): "预览",
+        ("*", "Enable Preview"): "启用预览",
         ("*", "No file selected"): "未选择文件",
         ("*", "No preview"): "无预览",
         ("*", "Preview Size"): "预览大小",
@@ -44,6 +45,7 @@ TRANSLATIONS = {
     },
     "zh_HANT": {
         ("*", "Preview"): "預覽",
+        ("*", "Enable Preview"): "啟用預覽",
         ("*", "No file selected"): "未選擇檔案",
         ("*", "No preview"): "無預覽",
         ("*", "Preview Size"): "預覽大小",
@@ -79,6 +81,11 @@ def _preview_scale():
         return min(max(float(value), 2.0), 16.0)
     except Exception:
         return PREVIEW_SCALE_DEFAULT
+
+
+def _preview_enabled():
+    prefs = _prefs()
+    return bool(getattr(prefs, "enabled", True)) if prefs else True
 
 
 def _file_kind(path):
@@ -167,17 +174,30 @@ def _icon_for(path, kind):
 
 
 class _PreviewDraw:
-    """Shared panel body: thumbnail, file name and file size."""
+    """Shared panel body: settings, then thumbnail, file name and file size."""
 
     def draw(self, context):
         layout = self.layout
-        space = context.space_data
+        prefs = _prefs()
+
+        # The same two settings are shown in the add-on preferences; both edit
+        # the same properties, so they always stay in sync.
+        if prefs is not None:
+            layout.prop(prefs, "enabled", text=_t("Enable Preview"))
+            row = layout.row()
+            row.enabled = prefs.enabled
+            row.prop(prefs, "preview_scale", text=_t("Preview Size"))
+            if not prefs.enabled:
+                return
+
+        layout.separator()
+
         entry = getattr(context, "active_file", None)
         if entry is None:
             layout.label(text=_t("No file selected"), icon="INFO")
             return
 
-        path = _file_path(space, entry)
+        path = _file_path(context.space_data, entry)
         kind = _file_kind(path) if path else None
         icon = _icon_for(path, kind) if (path and kind) else 0
         if not icon:
@@ -238,6 +258,11 @@ class FILEPREVIEW_PT_sidebar(_PreviewDraw, Panel):
 class FILEPREVIEW_AddonPreferences(bpy.types.AddonPreferences):
     bl_idname = ADDON_ID
 
+    enabled: bpy.props.BoolProperty(
+        name="Enable Preview",
+        description="Show the preview thumbnail in the File Browser sidebar",
+        default=True,
+    )
     preview_scale: bpy.props.FloatProperty(
         name="Preview Size",
         description="Size of the preview thumbnail",
@@ -248,7 +273,10 @@ class FILEPREVIEW_AddonPreferences(bpy.types.AddonPreferences):
 
     def draw(self, context):
         layout = self.layout
-        layout.prop(self, "preview_scale", text=_t("Preview Size"))
+        layout.prop(self, "enabled", text=_t("Enable Preview"))
+        row = layout.row()
+        row.enabled = self.enabled
+        row.prop(self, "preview_scale", text=_t("Preview Size"))
 
 
 classes = (FILEPREVIEW_PT_dialog, FILEPREVIEW_PT_sidebar)
@@ -260,6 +288,8 @@ _DIALOG_SEEN = set()
 def _dialog_tick():
     """Open the options sidebar once per file dialog so the preview is visible."""
     try:
+        if not _preview_enabled():
+            return 0.6
         for win in bpy.context.window_manager.windows:
             if win.screen is None:
                 continue

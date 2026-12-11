@@ -18,6 +18,10 @@ Works with Blender **5.0 and newer** (developed and tested on 5.3.1).
 - **In the Open/Save dialog too.** The right sidebar opens once per dialog and the
   panel sits under the operator options, so you can preview a file before opening
   it.
+- **Settings live in the panel itself** — an *Enable Preview* checkbox and a
+  *Preview Size* slider at the top of the panel. The add-on preferences show the
+  same two settings and edit the same values, so the two places are always in
+  sync.
 - **Bilingual interface** — English, 简体中文 and 繁體中文, following Blender's
   *Interface → Translation → Language* setting.
 
@@ -25,7 +29,7 @@ Works with Blender **5.0 and newer** (developed and tested on 5.3.1).
 
 ### Blender 4.2+ / 5.x (extension package)
 
-1. Download `file_preview_pane-2.0.0.zip` (or build it, see below).
+1. Download `file_preview_pane-2.1.0.zip` (or build it, see below).
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Open the dropdown in the top right and choose **Install from Disk…**.
 4. Select the zip, then enable **File Preview Pane** in the Add-ons list.
@@ -52,10 +56,12 @@ directory and enable **File Preview Pane** in **Edit → Preferences → Add-ons
 
 ## Settings
 
-**Edit → Preferences → Add-ons → File Preview Pane →** expand:
+**Edit → Preferences → Add-ons → File Preview Pane →** expand, or use the same two
+controls at the top of the panel:
 
 | Setting | Default | Meaning |
 |---|---|---|
+| Enable Preview | On | Show the preview thumbnail |
 | Preview Size | 6.0 | Display size of the thumbnail |
 
 ## Supported files

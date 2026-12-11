@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-12-11
+
+### Added
+
+- The panel now carries its own settings at the top: an **Enable Preview**
+  checkbox and a **Preview Size** slider.
+- The add-on preferences gained the matching **Enable Preview** switch. Both
+  places edit the same properties, so they always stay in sync.
+- Turning the preview off keeps the two controls visible but hides the preview
+  content and stops the dialog from opening the sidebar.
+
 ## [2.0.0] - 2026-12-11
 
 ### Changed
