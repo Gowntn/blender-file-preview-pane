@@ -4,6 +4,22 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-11
+
+### Changed
+
+- **Back to a pure UI panel.** The movable split pane (which had to host an Image
+  Editor area) is gone; the preview is once again a panel that draws the
+  thumbnail, file name and file size.
+- The panel appears in the right sidebar of Open/Save dialogs (opened
+  automatically once per dialog) and at the bottom of the sidebar of a standalone
+  File Browser.
+
+### Removed
+
+- Split-area machinery, the custom GPU drawing, the toggle operator and its menu
+  entries. Nothing in the add-on touches editor types any more.
+
 ## [1.3.0] - 2026-12-11
 
 ### Changed
