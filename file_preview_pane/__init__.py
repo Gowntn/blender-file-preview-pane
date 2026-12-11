@@ -30,9 +30,8 @@ TRANSLATIONS = {
         ("*", "Preview"): "预览",
         ("*", "Show Preview Pane"): "显示预览面板",
         ("*", "Hide Preview Pane"): "隐藏预览面板",
-        ("*", "No file selected"): "未选择文件",
-        ("*", "No preview"): "无预览",
         ("*", "No File Browser area found"): "找不到文件浏览器区域",
+        ("*", "Could not split the area"): "无法切分区域",
         ("*", "Show or hide the file preview pane next to the File Browser"):
             "在文件浏览器旁边显示或隐藏文件预览面板",
         ("*", "Pane Width"): "面板宽度",
@@ -41,21 +40,14 @@ TRANSLATIONS = {
         ("*", "Full Resolution Images"): "图片按原图显示",
         ("*", "Show image files at full resolution instead of using the generated thumbnail"):
             "图片以原分辨率显示，而不是使用生成的缩略图",
-        ("*", "Preview in File Dialogs"): "在文件弹窗中预览",
-        ("*", "Show a preview panel in the right sidebar of File > Open / Save dialogs"):
-            "在“打开/保存”弹窗的右侧栏显示预览面板",
-        ("*", "Auto Open Sidebar in File Dialogs"): "自动展开弹窗侧栏",
-        ("*", "Open the dialog sidebar once so the preview panel is visible"):
-            "打开弹窗时自动展开一次右侧栏，让预览面板可见",
     },
     "zh_HANT": {
         ("*", "Preview Pane"): "預覽面板",
         ("*", "Preview"): "預覽",
         ("*", "Show Preview Pane"): "顯示預覽面板",
         ("*", "Hide Preview Pane"): "隱藏預覽面板",
-        ("*", "No file selected"): "未選擇檔案",
-        ("*", "No preview"): "無預覽",
         ("*", "No File Browser area found"): "找不到檔案瀏覽器區域",
+        ("*", "Could not split the area"): "無法切分區域",
         ("*", "Show or hide the file preview pane next to the File Browser"):
             "在檔案瀏覽器旁顯示或隱藏檔案預覽面板",
         ("*", "Pane Width"): "面板寬度",
@@ -64,12 +56,6 @@ TRANSLATIONS = {
         ("*", "Full Resolution Images"): "圖片按原圖顯示",
         ("*", "Show image files at full resolution instead of using the generated thumbnail"):
             "圖片以原解析度顯示，而非使用產生的縮圖",
-        ("*", "Preview in File Dialogs"): "在檔案彈窗中預覽",
-        ("*", "Show a preview panel in the right sidebar of File > Open / Save dialogs"):
-            "在「開啟／儲存」彈窗的右側欄顯示預覽面板",
-        ("*", "Auto Open Sidebar in File Dialogs"): "自動展開彈窗側欄",
-        ("*", "Open the dialog sidebar once so the preview panel is visible"):
-            "開啟彈窗時自動展開一次右側欄，讓預覽面板可見",
     },
 }
 
@@ -181,7 +167,7 @@ def _file_path(space, entry):
 def _active_entry(win, area):
     region = _window_region(area)
     try:
-        with bpy.context.temp_override(window=win, screen=win.screen, area=area, region=region):
+        with bpy.context.temp_override(window=win, area=area, region=region):
             return bpy.context.active_file
     except Exception:
         return None
@@ -341,7 +327,7 @@ def _apply_preview(win, pane, path, ftype):
         space.image = img
         region = _window_region(pane)
         try:
-            with bpy.context.temp_override(window=win, screen=win.screen, area=pane, region=region):
+            with bpy.context.temp_override(window=win, area=pane, region=region):
                 bpy.ops.image.view_all(fit_view=True)
         except Exception:
             pass
@@ -537,7 +523,7 @@ class FILEPREVIEW_OT_toggle(Operator):
             pane = _find_area(win, STATE.pane)
             if pane is not None:
                 try:
-                    with bpy.context.temp_override(window=win, screen=win.screen,
+                    with bpy.context.temp_override(window=win,
                                                    area=pane, region=_window_region(pane)):
                         bpy.ops.screen.area_close()
                 except Exception as exc:
@@ -565,10 +551,10 @@ class FILEPREVIEW_OT_toggle(Operator):
         # ``factor`` is the fraction kept by the left (file browser) part.
         factor = min(max(1.0 - _pane_fraction(), 0.40), 0.90)
         try:
-            with bpy.context.temp_override(window=win, screen=win.screen, area=area, region=region):
+            with bpy.context.temp_override(window=win, area=area, region=region):
                 bpy.ops.screen.area_split(direction="VERTICAL", factor=factor)
         except Exception as exc:
-            self.report({"WARNING"}, "Could not split the area: %s" % exc)
+            self.report({"WARNING"}, _t("Could not split the area") + ": %s" % exc)
             return {"CANCELLED"}
 
         STATE.pending = True
@@ -600,149 +586,16 @@ class FILEPREVIEW_PT_settings(Panel):
 
     def draw(self, context):
         layout = self.layout
+        enabled = (STATE.enabled and context.window is not None
+                   and STATE.window == context.window.as_pointer())
         layout.operator("file_preview_pane.toggle",
-                        text=_t("Hide Preview Pane") if STATE.enabled else _t("Show Preview Pane"),
+                        text=_t("Hide Preview Pane") if enabled else _t("Show Preview Pane"),
                         icon="IMAGE_DATA")
-
-
-class FILEPREVIEW_PT_dialog(Panel):
-    """Preview panel for the modal file dialog (File > Open / Save / Import...)."""
-
-    bl_idname = "FILEPREVIEW_PT_dialog"
-    bl_label = "Preview"
-    bl_space_type = "FILE_BROWSER"
-    bl_region_type = "TOOL_PROPS"
-    bl_order = 0
-
-    @classmethod
-    def poll(cls, context):
-        if not _option("dialog_preview", True):
-            return False
-        space = getattr(context, "space_data", None)
-        if space is None or getattr(space, "type", None) != "FILE_BROWSER":
-            return False
-        if getattr(space, "active_operator", None) is None:
-            return False
-        return getattr(space, "browse_mode", "FILES") == "FILES"
-
-    def draw(self, context):
-        layout = self.layout
-        entry = getattr(context, "active_file", None)
-        if entry is None:
-            layout.label(text=_t("No file selected"), icon="INFO")
-            return
-        path = _file_path(context.space_data, entry)
-        icon = _ICON_CACHE.get(_icon_key(path)) if path else 0
-        if not icon and path:
-            key = _icon_key(path)
-            if key not in _ICON_TRIED:
-                _ICON_TRIED.add(key)
-                icon = _ensure_icon(path)
-                if len(_ICON_TRIED) > 256:
-                    _ICON_TRIED.clear()
-        if not icon:
-            icon = getattr(entry, "preview_icon_id", 0)
-        if icon:
-            try:
-                scale = max(4.0, min(12.0, (context.region.width - 40) / 32.0))
-            except Exception:
-                scale = 8.0
-            layout.template_icon(icon_value=icon, scale=scale)
-        else:
-            layout.label(text=_t("No preview"), icon="INFO")
-        layout.label(text=entry.name)
-        if path:
-            try:
-                stat = os.stat(path)
-                layout.label(text="%.1f KB" % (stat.st_size / 1024.0), icon="FILE")
-            except OSError:
-                pass
-
-
-_DIALOG_SEEN = set()
-_ICON_CACHE = {}
-_ICON_TRIED = set()
-
-
-def _icon_key(path):
-    try:
-        mtime = os.path.getmtime(path)
-    except OSError:
-        mtime = 0.0
-    return (path, mtime)
-
-
-def _ensure_icon(path):
-    """Return a preview icon id for ``path`` (cached), generating it if needed."""
-    if not path:
-        return 0
-    key = _icon_key(path)
-    icon = _ICON_CACHE.get(key)
-    if icon:
-        return icon
-    ftype = _file_kind(path)
-    if not ftype:
-        return 0
-    try:
-        coll = _collection()
-        name = _preview_key(path, ftype)
-        try:
-            preview = coll[name]
-        except KeyError:
-            preview = coll.load(name, path, ftype)
-        icon = preview.icon_id
-    except Exception:
-        return 0
-    if icon:
-        if len(_ICON_CACHE) > 96:
-            _ICON_CACHE.clear()
-        _ICON_CACHE[key] = icon
-    return icon
-
-
-def _dialog_tick():
-    """Prepare preview icons and open the dialog sidebar once per file dialog."""
-    try:
-        if not _option("dialog_preview", True):
-            return 0.6
-        auto = _option("dialog_auto_open", True)
-        for win in bpy.context.window_manager.windows:
-            if win.screen is None:
-                continue
-            for area in win.screen.areas:
-                if area.type != "FILE_BROWSER":
-                    continue
-                space = area.spaces.active
-                if space is None or getattr(space, "active_operator", None) is None:
-                    continue
-                params = space.params
-                if params is not None:
-                    name = params.filename
-                    if name:
-                        try:
-                            directory = os.fsdecode(params.directory)
-                        except Exception:
-                            directory = ""
-                        if directory:
-                            _ensure_icon(os.path.normpath(os.path.join(directory, name)))
-                key = (win.as_pointer(), space.as_pointer())
-                if key in _DIALOG_SEEN:
-                    continue
-                _DIALOG_SEEN.add(key)
-                if auto and not space.show_region_tool_props:
-                    space.show_region_tool_props = True
-                    area.tag_redraw()
-    except Exception:
-        pass
-    if len(_DIALOG_SEEN) > 128:
-        _DIALOG_SEEN.clear()
-    return 0.6
 
 
 classes = (
     FILEPREVIEW_OT_toggle,
     FILEPREVIEW_PT_settings,
-    FILEPREVIEW_PT_dialog,
 )
 
 
@@ -762,26 +615,10 @@ class FILEPREVIEW_AddonPreferences(bpy.types.AddonPreferences):
         description="Show image files at full resolution instead of using the generated thumbnail",
         default=True,
     )
-    dialog_preview: bpy.props.BoolProperty(
-        name="Preview in File Dialogs",
-        description="Show a preview panel in the right sidebar of File > Open / Save dialogs",
-        default=True,
-    )
-    dialog_auto_open: bpy.props.BoolProperty(
-        name="Auto Open Sidebar in File Dialogs",
-        description="Open the dialog sidebar once so the preview panel is visible",
-        default=True,
-    )
-
     def draw(self, context):
         layout = self.layout
         layout.prop(self, "pane_fraction", text=_t("Pane Width"))
         layout.prop(self, "direct_images", text=_t("Full Resolution Images"))
-        layout.separator()
-        layout.prop(self, "dialog_preview", text=_t("Preview in File Dialogs"))
-        row = layout.row()
-        row.enabled = self.dialog_preview
-        row.prop(self, "dialog_auto_open", text=_t("Auto Open Sidebar in File Dialogs"))
 
 
 def _menus_append():
@@ -807,21 +644,16 @@ def register():
         _log("translation register failed", exc)
     _menus_append()
     # Remove stale timers from a previous registration.
-    for fn in (_tick, _conclude_split, _dialog_tick):
+    for fn in (_tick, _conclude_split):
         try:
             bpy.app.timers.unregister(fn)
         except Exception:
             pass
-    _DIALOG_SEEN.clear()
     for cls in classes + (FILEPREVIEW_AddonPreferences,):
         try:
             bpy.utils.register_class(cls)
         except Exception as exc:
             _log("register failed", cls, exc)
-    try:
-        bpy.app.timers.register(_dialog_tick, first_interval=1.0, persistent=True)
-    except Exception as exc:
-        _log("dialog timer failed", exc)
 
 
 def unregister():
@@ -830,12 +662,11 @@ def unregister():
     except Exception:
         pass
     _menus_remove()
-    for fn in (_tick, _conclude_split, _dialog_tick):
+    for fn in (_tick, _conclude_split):
         try:
             bpy.app.timers.unregister(fn)
         except Exception:
             pass
-    _DIALOG_SEEN.clear()
     _reset()
     _drop_pane_image()
     if STATE.pcoll is not None:
