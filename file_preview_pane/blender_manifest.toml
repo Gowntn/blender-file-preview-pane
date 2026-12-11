@@ -1,0 +1,20 @@
+schema_version = "1.0.0"
+
+id = "file_preview_pane"
+name = "File Preview Pane"
+version = "1.0.0"
+tagline = "Preview the selected file next to the File Browser"
+maintainer = "Gowntn <gowntn@163.com>"
+type = "add-on"
+
+blender_version_min = "5.0.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+
+tags = ["System"]
+
+[permissions]
+files = "Reads the selected file to show its preview"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.pyc", ".git/", "*.zip"]
