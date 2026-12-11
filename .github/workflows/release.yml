@@ -1,0 +1,127 @@
+name: Release
+
+# Bump "version" in file_preview_pane/blender_manifest.toml and push:
+# the package is built and a GitHub release (tag vX.Y.Z + zip) is created.
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - "file_preview_pane/blender_manifest.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read extension metadata
+        id: meta
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import tomllib
+          with open("file_preview_pane/blender_manifest.toml", "rb") as f:
+              m = tomllib.load(f)
+          print("id=" + m["id"])
+          print("version=" + m["version"])
+          print("name=" + m["name"])
+          PY
+          cat "$GITHUB_OUTPUT"
+
+      - name: Check whether the tag already exists
+        id: tag
+        run: |
+          if git rev-parse -q --verify "refs/tags/v${{ steps.meta.outputs.version }}" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Tag v${{ steps.meta.outputs.version }} already exists, nothing to release."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build extension package
+        if: steps.tag.outputs.exists == 'false'
+        run: |
+          python3 - <<'PY'
+          import os
+          import tomllib
+          import zipfile
+
+          package = "file_preview_pane"
+          with open(os.path.join(package, "blender_manifest.toml"), "rb") as f:
+              meta = tomllib.load(f)
+
+          out = os.path.join("dist", "%s-%s.zip" % (meta["id"], meta["version"]))
+          os.makedirs("dist", exist_ok=True)
+
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+              for root, dirs, files in os.walk(package):
+                  dirs[:] = sorted(d for d in dirs if d != "__pycache__")
+                  for name in sorted(files):
+                      if name.endswith((".pyc", ".pyo")):
+                          continue
+                      full = os.path.join(root, name)
+                      archive.write(full, os.path.relpath(full, package))
+
+          with zipfile.ZipFile(out) as archive:
+              names = archive.namelist()
+              assert "blender_manifest.toml" in names, names
+              assert "__init__.py" in names, names
+              print("built %s (%d bytes)" % (out, os.path.getsize(out)))
+              print("contents: %s" % ", ".join(names))
+          PY
+
+      - name: Prepare release notes
+        if: steps.tag.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          python3 - <<'PY' > release_notes.md
+          import os
+          import pathlib
+          import re
+
+          version = os.environ["VERSION"]
+          changelog = pathlib.Path("CHANGELOG.md")
+          body = ""
+          if changelog.exists():
+              text = changelog.read_text(encoding="utf-8")
+              match = re.search(
+                  r"^## \[%s\].*?(?=^## \[|\Z)" % re.escape(version),
+                  text,
+                  re.MULTILINE | re.DOTALL,
+              )
+              if match:
+                  body = match.group(0).strip()
+          if not body:
+              body = "Release %s" % version
+
+          print(body)
+          print()
+          print("### Install")
+          print()
+          print("1. Download `file_preview_pane-%s.zip` from the assets below." % version)
+          print("2. In Blender: **Edit > Preferences > Get Extensions**, open the top-right")
+          print("   menu and choose **Install from Disk...**.")
+          print("3. Select the zip and enable **File Preview Pane** in the add-ons list.")
+          PY
+          cat release_notes.md
+
+      - name: Create GitHub release
+        if: steps.tag.outputs.exists == 'false'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}
+          name: File Preview Pane ${{ steps.meta.outputs.version }}
+          body_path: release_notes.md
+          files: dist/*.zip
+          fail_on_unmatched_files: true

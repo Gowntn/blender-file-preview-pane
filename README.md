@@ -1,5 +1,8 @@
 # File Preview Pane for Blender
 
+[![Latest release](https://img.shields.io/github/v/release/Gowntn/blender-file-preview-pane?style=flat-square)](https://github.com/Gowntn/blender-file-preview-pane/releases)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
+
 Adds a **Preview** panel to the right sidebar of Blender's File Browser, showing
 the thumbnail, name and size of the selected file, plus a **Preview Settings**
 panel in the left sidebar with an *Enable Preview* checkbox and a *Preview Size*
@@ -32,7 +35,9 @@ Works with Blender **5.0 and newer** (developed and tested on 5.3.1).
 
 ### Blender 4.2+ / 5.x (extension package)
 
-1. Download `file_preview_pane-2.3.0.zip` (or build it, see below).
+1. Download `file_preview_pane-<version>.zip` from the
+   [Releases](https://github.com/Gowntn/blender-file-preview-pane/releases) page
+   (or build it, see below).
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Open the dropdown in the top right and choose **Install from Disk…**.
 4. Select the zip, then enable **File Preview Pane** in the Add-ons list.
@@ -97,6 +102,18 @@ blender --command extension validate file_preview_pane
 blender --command extension build --source-dir file_preview_pane --output-dir dist
 ```
 
+## Release workflow
+
+Releases are automated by [`.github/workflows/release.yml`](.github/workflows/release.yml):
+
+1. Bump `version` in `file_preview_pane/blender_manifest.toml` and add a
+   `CHANGELOG.md` entry.
+2. Push to `master`.
+3. The workflow builds `file_preview_pane-<version>.zip`, creates the tag
+   `v<version>` and publishes a GitHub release with the zip attached and the
+   matching changelog section as notes. If the tag already exists, it does
+   nothing.
+
 ## Project layout
 
 ```
@@ -117,13 +134,13 @@ file preview pane/
 
 - [ ] Confirm `maintainer` in `file_preview_pane/blender_manifest.toml`
       (currently `Gowntn <gowntn@163.com>`) is the address you want public.
-- [ ] Bump `version` in the manifest and add a `CHANGELOG.md` entry.
-- [ ] Run `.\build.ps1` and check that `blender --command extension validate`
-      passes.
-- [ ] Upload `dist/file_preview_pane-<version>.zip` to
+- [ ] Bump `version` in the manifest and add a `CHANGELOG.md` entry, then push
+      to `master` — the release workflow builds the zip and publishes it.
+- [ ] Optionally run `.\build.ps1` locally first to check
+      `blender --command extension validate` passes.
+- [ ] Upload the released `file_preview_pane-<version>.zip` to
       [extensions.blender.org](https://extensions.blender.org/) (submissions are
       reviewed by moderators).
-- [ ] Tag the release on GitHub and attach the same zip.
 
 ## License
 

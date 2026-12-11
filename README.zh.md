@@ -1,5 +1,8 @@
 # 文件预览面板（File Preview Pane）— Blender 插件
 
+[![最新版本](https://img.shields.io/github/v/release/Gowntn/blender-file-preview-pane?style=flat-square)](https://github.com/Gowntn/blender-file-preview-pane/releases)
+[![许可证: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
+
 给 Blender 文件浏览器加两个框：**左侧栏**是 **预览设置**（启用开关 + 预览大小），
 **右侧栏**是 **预览**（缩略图 + 文件名 + 大小）。左侧关掉，右侧就不显示。
 
@@ -22,7 +25,8 @@
 
 ### Blender 4.2+ / 5.x（扩展包，推荐）
 
-1. 下载 `file_preview_pane-2.3.0.zip`（或者自己构建，见下）。
+1. 从 [Releases](https://github.com/Gowntn/blender-file-preview-pane/releases)
+   页面下载 `file_preview_pane-<version>.zip`（或者自己构建，见下）。
 2. Blender 里：**编辑 → 偏好设置 → 获取扩展（Get Extensions）**。
 3. 点右上角的下拉菜单，选 **从磁盘安装（Install from Disk…）**。
 4. 选中 zip，然后在附加组件列表里启用 **File Preview Pane**。
@@ -66,6 +70,17 @@
 - `.blend` 预览依赖文件里内嵌的缩略图。用界面正常保存过的文件一般都有，脚本生成的可能没有。
 - 缩略图来自 Blender 的预览系统，上限 256px。
 
+## 自动发布
+
+发布由 [`.github/workflows/release.yml`](.github/workflows/release.yml) 自动完成：
+
+1. 修改 `file_preview_pane/blender_manifest.toml` 里的 `version`，并在
+   `CHANGELOG.md` 里补一条；
+2. push 到 `master`；
+3. 工作流会自动构建 `file_preview_pane-<version>.zip`、打上 `v<version>` 标签、
+   创建 GitHub Release 并附上 zip，Release 说明取自对应版本的 CHANGELOG。
+   如果该标签已存在，则什么也不做。
+
 ## 从源码构建
 
 需要 4.2+ 的 Blender，放在 `PATH` 里（或设置 `$Blender`）。
@@ -85,11 +100,12 @@ blender --command extension build --source-dir file_preview_pane --output-dir di
 
 - [ ] 确认 `file_preview_pane/blender_manifest.toml` 里的 `maintainer`
       （现在是 `Gowntn <gowntn@163.com>`）是你愿意公开的署名和邮箱。
-- [ ] 修改 manifest 里的 `version`，并在 `CHANGELOG.md` 里补一条。
-- [ ] 运行 `.\build.ps1`，确认 `blender --command extension validate` 通过。
-- [ ] 把 `dist/file_preview_pane-<version>.zip` 上传到
+- [ ] 改 manifest 的 `version`、补 `CHANGELOG.md`，push 到 `master`——
+      工作流会自动构建并发布 Release。
+- [ ] 想先在本地确认，可以跑 `.\build.ps1` 检查
+      `blender --command extension validate` 是否通过。
+- [ ] 把 Release 里的 `file_preview_pane-<version>.zip` 上传到
       [extensions.blender.org](https://extensions.blender.org/)（需要人工审核）。
-- [ ] 在 GitHub 上打 tag，把同一个 zip 附到 Release 里。
 
 ## 许可证
 
