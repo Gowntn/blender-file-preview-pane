@@ -1,10 +1,14 @@
 # File Preview Pane for Blender
 
-A **Preview** panel at the top of Blender's File Browser sidebar: it shows the
-thumbnail, the file name and the file size of whatever is selected in the file
-list.
+Adds a **Preview** panel to the right sidebar of Blender's File Browser, showing
+the thumbnail, name and size of the selected file, plus a **Preview Settings**
+panel in the left sidebar with an *Enable Preview* checkbox and a *Preview Size*
+slider.
 
-![Preview panel in the File Browser sidebar](screenshots/dialog-pane.png)
+![Preview settings on the left, preview image on the right](screenshots/dialog-pane.png)
+
+Left sidebar → settings. Right sidebar → the preview image. Turning the preview
+off hides the right panel.
 
 Works with Blender **5.0 and newer** (developed and tested on 5.3.1).
 
@@ -12,15 +16,15 @@ Works with Blender **5.0 and newer** (developed and tested on 5.3.1).
 
 ## Features
 
-- **Sits in the File Browser sidebar**, above *Bookmarks*, *System*, *Volumes* and
-  *Recent* — the same place in a normal File Browser and in the Open/Save dialogs.
-- **Pure UI panel** — no editor, no toolbar, no zoom, no paint tools. Nothing to
-  click by accident, and switching files is always instant.
+- **Two panels, one purpose.** The left sidebar (*Preview Settings*) holds the
+  on/off switch and the size; the right sidebar (*Preview*) shows the thumbnail,
+  file name and file size.
+- **Turning it off hides the right panel** — and stops the dialog from opening the
+  right sidebar for nothing.
+- **Pure UI panels** — no editor, no toolbar, no zoom, no paint tools. Switching
+  files is always instant.
 - **Uses Blender's own thumbnail generator**, so images, `.blend` files, fonts and
   movies all preview.
-- **Settings live in the panel itself** — an *Enable Preview* checkbox and a
-  *Preview Size* slider. The add-on preferences show the same two settings and
-  edit the same values, so the two places are always in sync.
 - **Bilingual interface** — English, 简体中文 and 繁體中文, following Blender's
   *Interface → Translation → Language* setting.
 
@@ -28,7 +32,7 @@ Works with Blender **5.0 and newer** (developed and tested on 5.3.1).
 
 ### Blender 4.2+ / 5.x (extension package)
 
-1. Download `file_preview_pane-2.2.0.zip` (or build it, see below).
+1. Download `file_preview_pane-2.3.0.zip` (or build it, see below).
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Open the dropdown in the top right and choose **Install from Disk…**.
 4. Select the zip, then enable **File Preview Pane** in the Add-ons list.
@@ -40,21 +44,21 @@ directory and enable **File Preview Pane** in **Edit → Preferences → Add-ons
 
 ## Use
 
-1. Open the File Browser sidebar (`N`, or the sidebar toggle in the header).
-2. The **Preview** panel is the first one, right at the top.
-3. Click files in the list; the panel follows.
-
-This works the same in `File → Open`, `File → Save` and other file dialogs —
-their left sidebar shows the same panel.
+1. Open a File Browser (or any Open/Save dialog).
+2. The left sidebar shows **Preview Settings**; the right sidebar shows
+   **Preview**.
+3. In a dialog the right sidebar opens automatically once, so the preview is
+   visible straight away. Without it, click the gear icon in the header.
+4. Click files in the list; the preview follows.
 
 ## Settings
 
-Use the two controls at the top of the panel, or **Edit → Preferences →
-Add-ons → File Preview Pane** (same values, always in sync):
+Use the left panel, or **Edit → Preferences → Add-ons → File Preview Pane**
+(same values, always in sync):
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Enable Preview | On | Show the preview thumbnail |
+| Enable Preview | On | Show the preview panel; off hides it |
 | Preview Size | 6.0 | Display size of the thumbnail |
 
 ## Supported files
@@ -69,9 +73,11 @@ Add-ons → File Preview Pane** (same values, always in sync):
 
 ## Known limitations
 
-- The panel is a sidebar panel, so it cannot be dragged into its own floating
-  window: Blender only allows new areas to be *editor* types, and an add-on
-  cannot create one.
+- The preview lives in the right sidebar, so it needs that sidebar to be open;
+  in a standalone File Browser the right sidebar does not exist, and only the
+  settings panel is available there.
+- The panels cannot be dragged into their own floating window: Blender only
+  allows new areas to be *editor* types, and an add-on cannot create one.
 - `.blend` previews require a thumbnail inside the file. Files saved normally
   from the UI have one; files produced by scripts may not.
 - Thumbnails come from Blender's preview system and are capped at 256 px.
