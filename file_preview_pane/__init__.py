@@ -311,7 +311,7 @@ def _image_from_file(path):
     except Exception:
         return None
     width, height = img.size
-    if not width or not height or max(width, height) > 8192:
+    if not width or not height or max(width, height) > 4096:
         try:
             if img.users == 0:
                 bpy.data.images.remove(img)

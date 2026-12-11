@@ -89,7 +89,7 @@ the preview pane opens on the right exactly like in a regular File Browser.
   leave the pane in your startup file, the next session shows an empty pane
   until you click **View → Preview Pane** once (it adopts the existing pane
   instead of splitting again).
-- Images above 32 MB or 8192 px fall back to the generated thumbnail.
+- Images above 32 MB or 4096 px fall back to the generated thumbnail.
 
 ## Build from source
 
