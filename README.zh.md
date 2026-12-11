@@ -2,7 +2,7 @@
 
 在 Blender 的**文件浏览器**右侧加一个预览窗格：左边是文件列表，右边显示当前选中文件的缩略图，和 Windows 资源管理器的预览窗格一个思路。
 
-![文件浏览器里的预览窗格](screenshots/pane-list-mode.png)
+![文件浏览器里的预览窗格（中文界面）](screenshots/pane-zh.png)
 
 适用版本：Blender **5.0 及以上**（在 5.3.1 上开发并测试）。
 
