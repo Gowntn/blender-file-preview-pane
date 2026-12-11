@@ -83,11 +83,6 @@ def _preview_scale():
         return PREVIEW_SCALE_DEFAULT
 
 
-def _preview_enabled():
-    prefs = _prefs()
-    return bool(getattr(prefs, "enabled", True)) if prefs else True
-
-
 def _file_kind(path):
     ext = os.path.splitext(path)[1].lower()
     if ext in IMAGE_EXT:
@@ -218,41 +213,23 @@ class _PreviewDraw:
                 layout.label(text="%.1f KB" % (size / 1024.0), icon="FILE")
 
 
-class FILEPREVIEW_PT_dialog(_PreviewDraw, Panel):
-    """Preview in the right sidebar of the modal Open/Save dialogs."""
-
-    bl_idname = "FILEPREVIEW_PT_dialog"
-    bl_label = "Preview"
-    bl_space_type = "FILE_BROWSER"
-    bl_region_type = "TOOL_PROPS"
-
-    @classmethod
-    def poll(cls, context):
-        space = getattr(context, "space_data", None)
-        if space is None or getattr(space, "type", None) != "FILE_BROWSER":
-            return False
-        if getattr(space, "params", None) is None:
-            return False
-        return getattr(space, "active_operator", None) is not None
-
-
 class FILEPREVIEW_PT_sidebar(_PreviewDraw, Panel):
-    """Same preview at the bottom of a standalone File Browser sidebar."""
+    """Preview panel in the File Browser sidebar (left side, with the bookmarks)."""
 
     bl_idname = "FILEPREVIEW_PT_sidebar"
     bl_label = "Preview"
     bl_space_type = "FILE_BROWSER"
     bl_region_type = "TOOLS"
     bl_category = "Preview"
+    # Sit above the built-in bookmark/system/volumes/recent panels.
+    bl_order = -100
 
     @classmethod
     def poll(cls, context):
         space = getattr(context, "space_data", None)
         if space is None or getattr(space, "type", None) != "FILE_BROWSER":
             return False
-        if getattr(space, "params", None) is None:
-            return False
-        return getattr(space, "active_operator", None) is None
+        return getattr(space, "params", None) is not None
 
 
 class FILEPREVIEW_AddonPreferences(bpy.types.AddonPreferences):
@@ -279,38 +256,43 @@ class FILEPREVIEW_AddonPreferences(bpy.types.AddonPreferences):
         row.prop(self, "preview_scale", text=_t("Preview Size"))
 
 
-classes = (FILEPREVIEW_PT_dialog, FILEPREVIEW_PT_sidebar)
+classes = (FILEPREVIEW_PT_sidebar,)
+
+#: Built-in sidebar panels, in the order Blender registers them. They are
+#: re-registered after our panel so the preview sits at the top of the sidebar.
+_SIDEBAR_BUILTINS = (
+    "FILEBROWSER_PT_bookmarks_favorites",
+    "FILEBROWSER_PT_bookmarks_system",
+    "FILEBROWSER_PT_bookmarks_volumes",
+    "FILEBROWSER_PT_bookmarks_recents",
+)
 
 
-_DIALOG_SEEN = set()
+def _register_panel_first():
+    """Put our panel above the built-in bookmark panels.
 
-
-def _dialog_tick():
-    """Open the options sidebar once per file dialog so the preview is visible."""
+    Panels of this region are listed in registration order and ``bl_order`` has
+    no effect there, so the built-ins are re-registered after ours.
+    """
+    builtins = [getattr(bpy.types, name) for name in _SIDEBAR_BUILTINS
+                if hasattr(bpy.types, name)]
+    if not builtins:
+        bpy.utils.register_class(FILEPREVIEW_PT_sidebar)
+        return
+    for cls in builtins:
+        try:
+            bpy.utils.unregister_class(cls)
+        except Exception:
+            pass
     try:
-        if not _preview_enabled():
-            return 0.6
-        for win in bpy.context.window_manager.windows:
-            if win.screen is None:
-                continue
-            for area in win.screen.areas:
-                if area.type != "FILE_BROWSER":
-                    continue
-                space = area.spaces.active
-                if space is None or getattr(space, "active_operator", None) is None:
-                    continue
-                key = (win.as_pointer(), space.as_pointer())
-                if key in _DIALOG_SEEN:
-                    continue
-                _DIALOG_SEEN.add(key)
-                if not space.show_region_tool_props:
-                    space.show_region_tool_props = True
-                    area.tag_redraw()
-    except Exception:
-        pass
-    if len(_DIALOG_SEEN) > 64:
-        _DIALOG_SEEN.clear()
-    return 0.6
+        bpy.utils.register_class(FILEPREVIEW_PT_sidebar)
+    except Exception as exc:
+        _log("register failed", exc)
+    for cls in builtins:
+        try:
+            bpy.utils.register_class(cls)
+        except Exception:
+            pass
 
 
 def register():
@@ -318,20 +300,11 @@ def register():
         bpy.app.translations.register(__name__, TRANSLATIONS)
     except Exception as exc:
         _log("translation register failed", exc)
-    _DIALOG_SEEN.clear()
-    for cls in classes + (FILEPREVIEW_AddonPreferences,):
-        try:
-            bpy.utils.register_class(cls)
-        except Exception as exc:
-            _log("register failed", cls, exc)
+    _register_panel_first()
     try:
-        bpy.app.timers.unregister(_dialog_tick)
-    except Exception:
-        pass
-    try:
-        bpy.app.timers.register(_dialog_tick, first_interval=1.0, persistent=True)
+        bpy.utils.register_class(FILEPREVIEW_AddonPreferences)
     except Exception as exc:
-        _log("dialog timer failed", exc)
+        _log("register failed", exc)
 
 
 def unregister():
@@ -339,11 +312,6 @@ def unregister():
         bpy.app.translations.unregister(__name__)
     except Exception:
         pass
-    try:
-        bpy.app.timers.unregister(_dialog_tick)
-    except Exception:
-        pass
-    _DIALOG_SEEN.clear()
     CACHE.icons.clear()
     if CACHE.collection is not None:
         import bpy.utils.previews as previews

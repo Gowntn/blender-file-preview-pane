@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2026-12-11
+
+### Changed
+
+- The preview panel moved to the **left sidebar of the File Browser** — the same
+  place as *Bookmarks*, *System*, *Volumes* and *Recent* — instead of the right
+  options sidebar of the dialogs.
+- It is pinned to the **top** of that sidebar: the built-in bookmark panels are
+  re-registered after it, because this region lists panels in registration order
+  and ignores `bl_order`.
+- Removed the auto-opening of the right options sidebar; the add-on no longer
+  touches it at all.
+
 ## [2.1.0] - 2026-12-11
 
 ### Added

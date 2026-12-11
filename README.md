@@ -1,9 +1,10 @@
 # File Preview Pane for Blender
 
-A **Preview** panel for Blender's File Browser: it shows the thumbnail, the file
-name and the file size of whatever is selected in the file list.
+A **Preview** panel at the top of Blender's File Browser sidebar: it shows the
+thumbnail, the file name and the file size of whatever is selected in the file
+list.
 
-![Preview panel in the Open dialog](screenshots/dialog-pane.png)
+![Preview panel in the File Browser sidebar](screenshots/dialog-pane.png)
 
 Works with Blender **5.0 and newer** (developed and tested on 5.3.1).
 
@@ -11,17 +12,15 @@ Works with Blender **5.0 and newer** (developed and tested on 5.3.1).
 
 ## Features
 
+- **Sits in the File Browser sidebar**, above *Bookmarks*, *System*, *Volumes* and
+  *Recent* — the same place in a normal File Browser and in the Open/Save dialogs.
 - **Pure UI panel** — no editor, no toolbar, no zoom, no paint tools. Nothing to
   click by accident, and switching files is always instant.
 - **Uses Blender's own thumbnail generator**, so images, `.blend` files, fonts and
   movies all preview.
-- **In the Open/Save dialog too.** The right sidebar opens once per dialog and the
-  panel sits under the operator options, so you can preview a file before opening
-  it.
 - **Settings live in the panel itself** — an *Enable Preview* checkbox and a
-  *Preview Size* slider at the top of the panel. The add-on preferences show the
-  same two settings and edit the same values, so the two places are always in
-  sync.
+  *Preview Size* slider. The add-on preferences show the same two settings and
+  edit the same values, so the two places are always in sync.
 - **Bilingual interface** — English, 简体中文 and 繁體中文, following Blender's
   *Interface → Translation → Language* setting.
 
@@ -29,7 +28,7 @@ Works with Blender **5.0 and newer** (developed and tested on 5.3.1).
 
 ### Blender 4.2+ / 5.x (extension package)
 
-1. Download `file_preview_pane-2.1.0.zip` (or build it, see below).
+1. Download `file_preview_pane-2.2.0.zip` (or build it, see below).
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Open the dropdown in the top right and choose **Install from Disk…**.
 4. Select the zip, then enable **File Preview Pane** in the Add-ons list.
@@ -41,23 +40,17 @@ directory and enable **File Preview Pane** in **Edit → Preferences → Add-ons
 
 ## Use
 
-**Open / Save dialogs** (`File → Open`, `File → Save`, image editor "Open Image"…)
+1. Open the File Browser sidebar (`N`, or the sidebar toggle in the header).
+2. The **Preview** panel is the first one, right at the top.
+3. Click files in the list; the panel follows.
 
-- The right sidebar opens automatically once, and the **Preview** panel appears
-  under the operator options (Relative Path, Detect Sequences…).
-- Click a file in the list; the panel follows.
-- Closed the sidebar? Click the gear icon in the dialog header to get it back.
-
-**Standalone File Browser** (an editor switched to *File Browser*)
-
-- Open the sidebar with `N` (or the sidebar toggle) and scroll to the bottom of
-  the panel list: the **Preview** panel is the last one, under the bookmark
-  lists.
+This works the same in `File → Open`, `File → Save` and other file dialogs —
+their left sidebar shows the same panel.
 
 ## Settings
 
-**Edit → Preferences → Add-ons → File Preview Pane →** expand, or use the same two
-controls at the top of the panel:
+Use the two controls at the top of the panel, or **Edit → Preferences →
+Add-ons → File Preview Pane** (same values, always in sync):
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -76,14 +69,12 @@ controls at the top of the panel:
 
 ## Known limitations
 
-- The preview is a sidebar panel, so it lives where Blender puts panels: the
-  right sidebar in dialogs, the bottom of the sidebar in a standalone File
-  Browser. It cannot be dragged into its own floating box — Blender only allows
-  new areas to be *editor* types, and an add-on cannot create one.
+- The panel is a sidebar panel, so it cannot be dragged into its own floating
+  window: Blender only allows new areas to be *editor* types, and an add-on
+  cannot create one.
 - `.blend` previews require a thumbnail inside the file. Files saved normally
   from the UI have one; files produced by scripts may not.
-- Thumbnails come from Blender's preview system and are capped at 256 px, so very
-  large images are shown scaled down.
+- Thumbnails come from Blender's preview system and are capped at 256 px.
 
 ## Build from source
 
