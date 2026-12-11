@@ -24,6 +24,8 @@ Works with Blender **5.0 and newer** (developed and tested on 5.3.1).
 
 ![Preview panel inside the Open dialog](screenshots/dialog-sidebar.png)
 
+- **Bilingual interface.** English, 简体中文 and 繁體中文, following Blender's
+  *Interface → Translation → Language* setting.
 - **Remembers its width**, and can be toggled from the View menu, the context
   menu, or the sidebar.
 
@@ -31,7 +33,7 @@ Works with Blender **5.0 and newer** (developed and tested on 5.3.1).
 
 ### Blender 4.2+ / 5.x (extension package)
 
-1. Download `file_preview_pane-1.0.0.zip` (or build it, see below).
+1. Download `file_preview_pane-1.1.0.zip` (or build it, see below).
 2. In Blender: **Edit → Preferences → Get Extensions**.
 3. Open the dropdown in the top right and choose **Install from Disk…**.
 4. Select the zip, then enable **File Preview Pane** in the Add-ons list.

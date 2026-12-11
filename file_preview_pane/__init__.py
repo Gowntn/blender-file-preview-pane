@@ -22,6 +22,57 @@ from bpy.types import Operator, Panel
 # ``bl_ext.<repo>.<id>``; for a legacy install it is the folder/file name.
 ADDON_ID = __package__ or __name__
 
+#: UI strings for non-English locales. Keys are ``(context, msgid)`` tuples as
+#: documented for ``bpy.app.translations.register``; ``"*"`` matches any context.
+TRANSLATIONS = {
+    "zh_HANS": {
+        ("*", "Preview Pane"): "预览面板",
+        ("*", "Preview"): "预览",
+        ("*", "Show Preview Pane"): "显示预览面板",
+        ("*", "Hide Preview Pane"): "隐藏预览面板",
+        ("*", "No file selected"): "未选择文件",
+        ("*", "No preview"): "无预览",
+        ("*", "No File Browser area found"): "找不到文件浏览器区域",
+        ("*", "Show or hide the file preview pane next to the File Browser"):
+            "在文件浏览器旁边显示或隐藏文件预览面板",
+        ("*", "Pane Width"): "面板宽度",
+        ("*", "Width of the preview pane as a fraction of the File Browser area"):
+            "预览面板宽度占文件浏览器区域的比例",
+        ("*", "Full Resolution Images"): "图片按原图显示",
+        ("*", "Show image files at full resolution instead of using the generated thumbnail"):
+            "图片以原分辨率显示，而不是使用生成的缩略图",
+        ("*", "Preview in File Dialogs"): "在文件弹窗中预览",
+        ("*", "Show a preview panel in the right sidebar of File > Open / Save dialogs"):
+            "在“打开/保存”弹窗的右侧栏显示预览面板",
+        ("*", "Auto Open Sidebar in File Dialogs"): "自动展开弹窗侧栏",
+        ("*", "Open the dialog sidebar once so the preview panel is visible"):
+            "打开弹窗时自动展开一次右侧栏，让预览面板可见",
+    },
+    "zh_HANT": {
+        ("*", "Preview Pane"): "預覽面板",
+        ("*", "Preview"): "預覽",
+        ("*", "Show Preview Pane"): "顯示預覽面板",
+        ("*", "Hide Preview Pane"): "隱藏預覽面板",
+        ("*", "No file selected"): "未選擇檔案",
+        ("*", "No preview"): "無預覽",
+        ("*", "No File Browser area found"): "找不到檔案瀏覽器區域",
+        ("*", "Show or hide the file preview pane next to the File Browser"):
+            "在檔案瀏覽器旁顯示或隱藏檔案預覽面板",
+        ("*", "Pane Width"): "面板寬度",
+        ("*", "Width of the preview pane as a fraction of the File Browser area"):
+            "預覽面板寬度佔檔案瀏覽器區域的比例",
+        ("*", "Full Resolution Images"): "圖片按原圖顯示",
+        ("*", "Show image files at full resolution instead of using the generated thumbnail"):
+            "圖片以原解析度顯示，而非使用產生的縮圖",
+        ("*", "Preview in File Dialogs"): "在檔案彈窗中預覽",
+        ("*", "Show a preview panel in the right sidebar of File > Open / Save dialogs"):
+            "在「開啟／儲存」彈窗的右側欄顯示預覽面板",
+        ("*", "Auto Open Sidebar in File Dialogs"): "自動展開彈窗側欄",
+        ("*", "Open the dialog sidebar once so the preview panel is visible"):
+            "開啟彈窗時自動展開一次右側欄，讓預覽面板可見",
+    },
+}
+
 IMAGE_EXT = {
     ".png", ".jpg", ".jpeg", ".tga", ".tif", ".tiff", ".bmp", ".exr", ".hdr",
     ".psd", ".dds", ".jp2", ".webp", ".gif", ".avif", ".svg",
@@ -38,6 +89,14 @@ MAX_GENERATED_SIZE = 512
 
 def _log(*args):
     print("[file_preview_pane]", *args)
+
+
+def _t(text):
+    """Translate a UI string for the current locale."""
+    try:
+        return bpy.app.translations.pgettext_iface(text)
+    except Exception:
+        return text
 
 
 def _prefs():
@@ -490,7 +549,7 @@ class FILEPREVIEW_OT_toggle(Operator):
         if area is None:
             candidates = _file_browser_areas(win)
             if not candidates:
-                self.report({"WARNING"}, "No File Browser area found")
+                self.report({"WARNING"}, _t("No File Browser area found"))
                 return {"CANCELLED"}
             area = max(candidates, key=lambda a: a.width * a.height)
 
@@ -528,7 +587,7 @@ def _draw_toggle(self, context):
     active = (STATE.enabled and area is not None and context.window is not None
               and STATE.window == context.window.as_pointer())
     layout.separator()
-    layout.operator("file_preview_pane.toggle", text="Preview Pane", icon="IMAGE_DATA",
+    layout.operator("file_preview_pane.toggle", text=_t("Preview Pane"), icon="IMAGE_DATA",
                     depress=active)
 
 
@@ -542,7 +601,7 @@ class FILEPREVIEW_PT_settings(Panel):
     def draw(self, context):
         layout = self.layout
         layout.operator("file_preview_pane.toggle",
-                        text="Hide Preview Pane" if STATE.enabled else "Show Preview Pane",
+                        text=_t("Hide Preview Pane") if STATE.enabled else _t("Show Preview Pane"),
                         icon="IMAGE_DATA")
 
 
@@ -570,7 +629,7 @@ class FILEPREVIEW_PT_dialog(Panel):
         layout = self.layout
         entry = getattr(context, "active_file", None)
         if entry is None:
-            layout.label(text="No file selected", icon="INFO")
+            layout.label(text=_t("No file selected"), icon="INFO")
             return
         path = _file_path(context.space_data, entry)
         icon = _ICON_CACHE.get(_icon_key(path)) if path else 0
@@ -590,7 +649,7 @@ class FILEPREVIEW_PT_dialog(Panel):
                 scale = 8.0
             layout.template_icon(icon_value=icon, scale=scale)
         else:
-            layout.label(text="No preview", icon="INFO")
+            layout.label(text=_t("No preview"), icon="INFO")
         layout.label(text=entry.name)
         if path:
             try:
@@ -716,13 +775,13 @@ class FILEPREVIEW_AddonPreferences(bpy.types.AddonPreferences):
 
     def draw(self, context):
         layout = self.layout
-        layout.prop(self, "pane_fraction")
-        layout.prop(self, "direct_images")
+        layout.prop(self, "pane_fraction", text=_t("Pane Width"))
+        layout.prop(self, "direct_images", text=_t("Full Resolution Images"))
         layout.separator()
-        layout.prop(self, "dialog_preview")
+        layout.prop(self, "dialog_preview", text=_t("Preview in File Dialogs"))
         row = layout.row()
         row.enabled = self.dialog_preview
-        row.prop(self, "dialog_auto_open")
+        row.prop(self, "dialog_auto_open", text=_t("Auto Open Sidebar in File Dialogs"))
 
 
 def _menus_append():
@@ -742,6 +801,10 @@ def _menus_remove():
 
 
 def register():
+    try:
+        bpy.app.translations.register(__name__, TRANSLATIONS)
+    except Exception as exc:
+        _log("translation register failed", exc)
     _menus_append()
     # Remove stale timers from a previous registration.
     for fn in (_tick, _conclude_split, _dialog_tick):
@@ -762,6 +825,10 @@ def register():
 
 
 def unregister():
+    try:
+        bpy.app.translations.unregister(__name__)
+    except Exception:
+        pass
     _menus_remove()
     for fn in (_tick, _conclude_split, _dialog_tick):
         try:

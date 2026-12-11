@@ -17,13 +17,15 @@
 
 ![打开弹窗右侧栏里的预览面板](screenshots/dialog-sidebar.png)
 
+- **中英双语界面**：English / 简体中文 / 繁體中文，跟随 Blender 的
+  *界面 → 翻译 → 语言* 设置自动切换。
 - 宽度会记住，可以从 **查看菜单 / 右键菜单 / 侧边栏** 打开或关闭。
 
 ## 安装
 
 ### Blender 4.2+ / 5.x（扩展包，推荐）
 
-1. 下载 `file_preview_pane-1.0.0.zip`（或者自己构建，见下）。
+1. 下载 `file_preview_pane-1.1.0.zip`（或者自己构建，见下）。
 2. Blender 里：**编辑 → 偏好设置 → 获取扩展（Get Extensions）**。
 3. 点右上角的下拉菜单，选 **从磁盘安装（Install from Disk…）**。
 4. 选中 zip，然后在附加组件列表里启用 **File Preview Pane**。
