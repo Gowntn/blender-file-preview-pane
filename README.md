@@ -50,10 +50,10 @@ directory and enable **File Preview Pane** in **Edit → Preferences → Add-ons
 ## Use
 
 1. Open a File Browser (or any Open/Save dialog).
-2. The left sidebar shows **Preview Settings**; the right sidebar shows
-   **Preview**.
-3. In a dialog the right sidebar opens automatically once, so the preview is
-   visible straight away. Without it, click the gear icon in the header.
+2. The left sidebar shows **Preview Settings**.
+3. Open the right sidebar to see the **Preview** panel: click the gear icon in
+   the dialog header (or the sidebar toggle, `N`). The add-on never opens it for
+   you.
 4. Click files in the list; the preview follows.
 
 ## Settings

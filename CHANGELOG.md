@@ -4,6 +4,22 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.3.3] - 2026-12-14
+
+### Changed
+
+- The file size under the preview now uses the same units as Blender's file
+  browser (KiB/MiB on Windows, KB/MB on Linux and macOS) instead of always
+  showing KB.
+
+## [2.3.2] - 2026-12-14
+
+### Removed
+
+- The timer that opened the right sidebar automatically in file dialogs, as
+  requested during review. The add-on no longer opens any panel: the right
+  sidebar is shown only when the user opens it.
+
 ## [2.3.1] - 2026-12-11
 
 ### Added

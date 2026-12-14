@@ -135,6 +135,35 @@ def _file_path(space, entry):
     return os.path.normpath(os.path.join(directory, rel))
 
 
+_SIZE_UNITS_BASE_10 = ("B", "KB", "MB", "GB", "TB", "PB")
+_SIZE_UNITS_BASE_2 = ("B", "KiB", "MiB", "GiB", "TiB", "PiB")
+
+
+def _format_file_size(size):
+    """Format a byte count like Blender's file browser.
+
+    Mirrors ``BLI_str_format_byte_unit``: base 1000 with KB/MB on Linux and
+    macOS, base 1024 with KiB/MiB on Windows. The number of decimals follows
+    the unit and trailing zeroes are trimmed after the first decimal.
+    """
+    base_10 = os.name != "nt"
+    base = 1000.0 if base_10 else 1024.0
+    units = _SIZE_UNITS_BASE_10 if base_10 else _SIZE_UNITS_BASE_2
+    value = float(size)
+    order = 0
+    while abs(value) >= base and order + 1 < len(units):
+        value /= base
+        order += 1
+    decimals = max(order - 1, 0)
+    text = "%.*f" % (decimals, value)
+    if "." in text:
+        head, frac = text.split(".", 1)
+        if len(frac) > 1:
+            frac = frac.rstrip("0") or "0"
+        text = head + "." + frac
+    return text + " " + units[order]
+
+
 class _Cache:
     collection = None
     icons = {}
@@ -263,7 +292,7 @@ class FILEPREVIEW_PT_preview(Panel):
             except OSError:
                 size = None
             if size is not None:
-                layout.label(text="%.1f KB" % (size / 1024.0), icon="FILE")
+                layout.label(text=_format_file_size(size), icon="FILE")
 
 
 class FILEPREVIEW_AddonPreferences(bpy.types.AddonPreferences):
@@ -301,8 +330,6 @@ _SIDEBAR_BUILTINS = (
     "FILEBROWSER_PT_bookmarks_recents",
 )
 
-_DIALOG_SEEN = set()
-
 
 def _register_settings_first():
     """Put the settings panel above the built-in bookmark panels.
@@ -328,34 +355,6 @@ def _register_settings_first():
             pass
 
 
-def _dialog_tick():
-    """Open the right sidebar once per dialog so the preview panel is visible."""
-    try:
-        if not _preview_enabled():
-            return 0.6
-        for win in bpy.context.window_manager.windows:
-            if win.screen is None:
-                continue
-            for area in win.screen.areas:
-                if area.type != "FILE_BROWSER":
-                    continue
-                space = area.spaces.active
-                if space is None or getattr(space, "active_operator", None) is None:
-                    continue
-                key = (win.as_pointer(), space.as_pointer())
-                if key in _DIALOG_SEEN:
-                    continue
-                _DIALOG_SEEN.add(key)
-                if not space.show_region_tool_props:
-                    space.show_region_tool_props = True
-                    area.tag_redraw()
-    except Exception:
-        pass
-    if len(_DIALOG_SEEN) > 64:
-        _DIALOG_SEEN.clear()
-    return 0.6
-
-
 def register():
     try:
         bpy.app.translations.register(__name__, TRANSLATIONS)
@@ -367,15 +366,6 @@ def register():
             bpy.utils.register_class(cls)
         except Exception as exc:
             _log("register failed", exc)
-    _DIALOG_SEEN.clear()
-    try:
-        bpy.app.timers.unregister(_dialog_tick)
-    except Exception:
-        pass
-    try:
-        bpy.app.timers.register(_dialog_tick, first_interval=1.0, persistent=True)
-    except Exception as exc:
-        _log("dialog timer failed", exc)
 
 
 def unregister():
@@ -383,11 +373,6 @@ def unregister():
         bpy.app.translations.unregister(__name__)
     except Exception:
         pass
-    try:
-        bpy.app.timers.unregister(_dialog_tick)
-    except Exception:
-        pass
-    _DIALOG_SEEN.clear()
     CACHE.icons.clear()
     if CACHE.collection is not None:
         import bpy.utils.previews as previews
